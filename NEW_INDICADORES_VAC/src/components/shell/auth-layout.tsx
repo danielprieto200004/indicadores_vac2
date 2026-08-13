@@ -136,6 +136,14 @@ export function AuthLayout({
           <div className="mt-8 space-y-1.5 border-t border-border pt-5 text-center text-xs text-tx-3">
             <p>¿Problemas para entrar? Comunícate con la Vicerrectoría Académica.</p>
             {actualizada ? <p>Plataforma actualizada el {actualizada}</p> : null}
+            {/*
+              El crédito va en gris tenue y al final: reconoce a quien la
+              construyó sin competir con la identidad institucional, que es
+              de quien la plataforma es.
+            */}
+            <p className="pt-1 text-tx-3">
+              Plataforma desarrollada por <span className="font-medium">Symbiotic</span>
+            </p>
           </div>
         </div>
       </section>

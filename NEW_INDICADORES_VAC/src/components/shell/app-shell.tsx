@@ -136,6 +136,10 @@ export function AppShell({
               Cerrar sesión
             </button>
           </form>
+
+          <p className="px-4 pb-4 text-[11px] leading-relaxed text-tx-3">
+            Plataforma desarrollada por <span className="font-medium">Symbiotic</span>
+          </p>
         </aside>
 
         <main className="min-w-0">{children}</main>
