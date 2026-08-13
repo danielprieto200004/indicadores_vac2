@@ -1,7 +1,9 @@
-import { CircleDashed, Lock } from "lucide-react";
+import Link from "next/link";
+import { CircleDashed, Lock, Plus } from "lucide-react";
 
 import { requireMember } from "@/server/auth/guards";
 import { listIndicators } from "@/server/repositories/indicators";
+import { listProposals } from "@/server/repositories/proposals";
 import { getOpenPeriod, daysUntilClose } from "@/server/repositories/periods";
 import { Cell, Grid, SectionBar } from "@/components/ui/bits";
 import { IndicatorFilters } from "@/components/indicadores/filters";
@@ -23,9 +25,10 @@ export default async function IndicadoresPage({
   const q = (one(sp.q) ?? "").toLowerCase().trim();
   const soloPendientes = one(sp.pendientes) === "1";
 
-  const [period, todos] = await Promise.all([
+  const [period, todos, propuestas] = await Promise.all([
     getOpenPeriod(),
     listIndicators(profile, areaFilter ? { areaIds: [areaFilter] } : {}),
+    listProposals(profile),
   ]);
 
   // Reportado en el periodo abierto = el último reporte cae en ese trimestre.
@@ -66,11 +69,39 @@ export default async function IndicadoresPage({
 
   return (
     <>
-      <div className="bg-layer px-6 pb-4 pt-5">
-        <div className="text-xs text-tx-2">
-          {profile.role === "admin" ? "Todas las áreas" : profile.primaryArea?.name ?? "Mis áreas"}
+      <div className="flex flex-wrap items-end justify-between gap-4 bg-layer px-6 pb-4 pt-5">
+        <div>
+          <div className="text-xs text-tx-2">
+            {profile.role === "admin" ? "Todas las áreas" : profile.primaryArea?.name ?? "Mis áreas"}
+          </div>
+          <h1 className="mt-1.5 text-[28px] font-normal leading-tight">Gestión de indicadores</h1>
         </div>
-        <h1 className="mt-1.5 text-[28px] font-normal leading-tight">Gestión de indicadores</h1>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/*
+            El contador va en el enlace y no en un aviso aparte: para un admin
+            una propuesta sin revisar bloquea a un área que no puede reportar,
+            así que tiene que verse sin buscarla.
+          */}
+          <Link
+            href="/indicadores/propuestas"
+            className="inline-flex h-10 items-center gap-2 border border-border-strong px-4 text-sm hover:bg-layer-hover"
+          >
+            {profile.role === "admin" ? "Propuestas por revisar" : "Mis propuestas"}
+            {propuestas.length > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-xl bg-amarillo px-1.5 text-[11px] font-semibold text-azul">
+                {propuestas.length}
+              </span>
+            ) : null}
+          </Link>
+          <Link
+            href="/indicadores/nuevo"
+            className="inline-flex h-10 items-center gap-2 bg-azul px-4 text-sm text-white hover:bg-azul-claro"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Proponer indicador
+          </Link>
+        </div>
       </div>
 
       {/* Estado del trimestre: lo primero que necesita saber quien entra a reportar. */}
