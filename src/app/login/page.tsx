@@ -16,6 +16,9 @@ export default async function LoginPage({
 }) {
   const sp = (await searchParams) ?? {};
   const next = asSearch(sp.next) ?? "/app";
+  // El middleware manda aquí con ?error=dominio tras cerrar la sesión de un
+  // correo no institucional.
+  const rechazadoPorDominio = asSearch(sp.error) === "dominio";
 
   return (
     <main className="min-h-dvh bg-muted/30">
@@ -34,6 +37,18 @@ export default async function LoginPage({
               <CardDescription>Accede con tu correo institucional.</CardDescription>
             </CardHeader>
             <CardContent>
+              {rechazadoPorDominio ? (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+                >
+                  <div className="font-medium">Cuenta no institucional</div>
+                  <p className="mt-1 text-muted-foreground">
+                    Esta plataforma es de uso exclusivo para la comunidad UNIMINUTO.
+                    Inicia sesión con tu correo <strong>@uniminuto.edu</strong>.
+                  </p>
+                </div>
+              ) : null}
               <LoginForm next={next} />
               <div className="mt-4 text-center text-sm text-muted-foreground">
                 ¿No tienes cuenta?{" "}

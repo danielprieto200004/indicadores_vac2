@@ -4,6 +4,24 @@ import { createSupabaseMiddlewareClient } from "@/lib/supabase/middleware";
 
 type Role = "pending" | "member" | "admin";
 
+/**
+ * Dominios institucionales con acceso a la plataforma.
+ *
+ * Duplica a propósito la lista de `dominios_permitidos` (migración 019). Aquel
+ * trigger impide CREAR una cuenta con otro dominio; esto impide USARLA si ya
+ * existiera — por ejemplo una creada antes de la restricción, o una invitada a
+ * mano desde el panel de Supabase, que se salta el registro.
+ *
+ * La comprobación vive en el servidor, no en un componente de React: en el
+ * navegador sería un mensaje de error, no un candado.
+ */
+const DOMINIOS_INSTITUCIONALES = ["uniminuto.edu", "uniminuto.edu.co"];
+
+function esCorreoInstitucional(email: string | undefined): boolean {
+  const dominio = email?.split("@")[1]?.toLowerCase();
+  return dominio !== undefined && DOMINIOS_INSTITUCIONALES.includes(dominio);
+}
+
 export async function middleware(req: NextRequest) {
   const { supabase, res } = createSupabaseMiddlewareClient(req);
 
@@ -21,6 +39,18 @@ export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);
+    return NextResponse.redirect(url);
+  }
+
+  // Sesión válida pero correo no institucional: se cierra la sesión y se
+  // devuelve al login con el motivo. No basta con redirigir — mientras la
+  // cookie siga viva, el usuario podría llamar Server Actions directamente.
+  if (!esCorreoInstitucional(user.email)) {
+    await supabase.auth.signOut();
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("error", "dominio");
     return NextResponse.redirect(url);
   }
 
