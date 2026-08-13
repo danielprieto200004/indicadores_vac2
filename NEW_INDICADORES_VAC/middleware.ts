@@ -7,7 +7,7 @@ import { createServerClient } from "@supabase/ssr";
  * La autorización fina (rol, área) vive en `src/server/auth/guards.ts`.
  * Aquí solo se decide "¿hay sesión?" para evitar renderizar de más.
  */
-const PUBLIC_ROUTES = ["/login", "/auth"];
+const PUBLIC_ROUTES = ["/login", "/registro", "/auth"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });

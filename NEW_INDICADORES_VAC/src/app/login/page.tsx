@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { LoginForm } from "@/components/shell/login-form";
+import { AuthLayout } from "@/components/shell/auth-layout";
 
 export const metadata = { title: "Iniciar sesión" };
 
@@ -11,28 +14,38 @@ export default async function LoginPage({
   const raw = typeof sp.next === "string" ? sp.next : "/";
   // Solo rutas internas: evita una redirección abierta hacia otro dominio.
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  const rechazadoPorDominio = sp.error === "dominio";
 
   return (
-    <main id="contenido" className="grid min-h-dvh place-items-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-7 flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center bg-azul text-xs font-bold text-white">
-            U
-          </span>
-          <div>
-            <div className="text-base font-semibold">Indicadores VAC</div>
-            <div className="text-xs text-tx-2">Vicerrectoría Académica</div>
-          </div>
+    <AuthLayout
+      aside={
+        <div className="mt-5 border-t border-border pt-5 text-center text-[13px] text-tx-2">
+          ¿Es tu primera vez aquí?{" "}
+          <Link href="/registro" className="font-medium text-azul-claro hover:underline">
+            Solicita acceso
+          </Link>
         </div>
+      }
+    >
+      <h2 className="mb-1 text-[22px] font-normal">Iniciar sesión</h2>
+      <p className="mb-5 text-[13px] text-tx-2">Con tu correo institucional.</p>
 
-        <div className="border-t-[3px] border-amarillo bg-layer p-5">
-          <LoginForm next={next} />
+      {rechazadoPorDominio ? (
+        <div
+          role="alert"
+          className="mb-4 border-l-2 border-danger bg-danger-bg p-3 text-sm text-danger-tx"
+        >
+          <div className="font-semibold">Cuenta no institucional</div>
+          <p className="mt-1">
+            Esta plataforma es de uso exclusivo de la comunidad UNIMINUTO. Entra con tu correo{" "}
+            <b className="font-semibold">@uniminuto.edu</b>.
+          </p>
         </div>
+      ) : null}
 
-        <p className="mt-5 text-center text-xs text-tx-3">
-          ¿Problemas para entrar? Comunícate con la Vicerrectoría Académica.
-        </p>
+      <div className="border-t-[3px] border-amarillo bg-layer p-5">
+        <LoginForm next={next} />
       </div>
-    </main>
+    </AuthLayout>
   );
 }
