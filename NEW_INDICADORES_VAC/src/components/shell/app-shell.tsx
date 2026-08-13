@@ -112,7 +112,12 @@ export function AppShell({
     <>
       <Shell profile={profile} onMenu={() => setOpen(true)} />
 
-      <div className="grid min-h-[calc(100dvh-51px)] md:grid-cols-[248px_minmax(0,1fr)]">
+      {/*
+        Al imprimir, el menú lateral se oculta pero su columna de 248px
+        seguiría reservada: la hoja saldría corrida y con un margen fantasma.
+        `print:block` deshace la retícula para que ocupe la página completa.
+      */}
+      <div className="grid min-h-[calc(100dvh-51px)] md:grid-cols-[248px_minmax(0,1fr)] print:block print:min-h-0">
         <aside className="hidden border-r border-border bg-layer md:block no-print">
           <Nav role={profile.role} />
           <form action="/auth/signout" method="post" className="p-3">
