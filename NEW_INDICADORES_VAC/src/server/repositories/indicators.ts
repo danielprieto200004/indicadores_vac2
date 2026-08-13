@@ -35,7 +35,8 @@ function parseList(raw: string | null | undefined): string[] {
   return [trimmed];
 }
 
-function toEvidence(pathRaw: string | null, linkRaw: string | null): Evidence[] {
+/** Se exporta porque el repositorio de áreas lee las mismas dos columnas. */
+export function toEvidence(pathRaw: string | null, linkRaw: string | null): Evidence[] {
   const files: Evidence[] = parseList(pathRaw).map((path) => ({
     kind: "file",
     path,
