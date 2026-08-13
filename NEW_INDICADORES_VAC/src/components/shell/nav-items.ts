@@ -20,6 +20,7 @@ export const NAV: NavItem[] = [
   { href: "/areas", label: "Áreas y escuelas", roles: ["member", "admin"] },
   { href: "/cierre", label: "Cierre de año", roles: ["admin"], group: "Gestión", pending: true },
   { href: "/reportes", label: "Reportes", roles: ["admin"] },
+  { href: "/recordatorios", label: "Recordatorios", roles: ["admin"] },
   { href: "/usuarios", label: "Usuarios", roles: ["admin"] },
 ];
 
