@@ -34,7 +34,7 @@ async function correr(fn: () => Promise<void>): Promise<Resultado> {
 
 export async function aprobarUsuario(
   id: string,
-  areaId: string,
+  areaId: string | null,
   rol: "member" | "admin",
 ): Promise<Resultado> {
   return correr(() => approveUser(id, areaId, rol));

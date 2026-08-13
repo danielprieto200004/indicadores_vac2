@@ -136,35 +136,62 @@ export function UserRow({
       {user.role === "pending" ? (
         <div className="mt-3 border-l-2 border-amarillo bg-layer-2 p-3">
           <p className="text-xs text-tx-2">
-            Esta persona no ve nada todavía. Al aprobarla debes asignarle un área: sin área, la
-            plataforma le queda en blanco porque todo se filtra por ahí.
+            {rolAprobacion === "admin" ? (
+              <>
+                Un administrador pertenece a la <b className="font-medium">Vicerrectoría Académica</b>{" "}
+                y ve todo el plan, así que no necesita área. Puedes asignarle una después si además
+                dirige una dependencia.
+              </>
+            ) : (
+              <>
+                Esta persona no ve nada todavía. Un miembro necesita un área: sin ella la plataforma
+                le queda en blanco, porque todo se filtra por ahí.
+              </>
+            )}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Área a asignar"
-              value={areaAprobacion}
-              onChange={(e) => setAreaAprobacion(e.target.value)}
-              className={`${control} cursor-pointer`}
-            >
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
             <select
               aria-label="Rol a asignar"
               value={rolAprobacion}
               onChange={(e) => setRolAprobacion(e.target.value as "member" | "admin")}
               className={`${control} cursor-pointer`}
             >
-              <option value="member">Miembro</option>
-              <option value="admin">Administrador</option>
+              <option value="member">Miembro de un área</option>
+              <option value="admin">Administrador (Vicerrectoría)</option>
             </select>
+
+            {/*
+              El selector de área desaparece para un administrador en vez de
+              quedar deshabilitado: un campo apagado invita a preguntarse qué
+              falta para encenderlo, cuando aquí simplemente no aplica.
+            */}
+            {rolAprobacion === "member" ? (
+              <select
+                aria-label="Área a asignar"
+                value={areaAprobacion}
+                onChange={(e) => setAreaAprobacion(e.target.value)}
+                className={`${control} cursor-pointer`}
+              >
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+
             <button
               type="button"
-              disabled={pending || !areaAprobacion}
-              onClick={() => ejecutar(() => aprobarUsuario(user.id, areaAprobacion, rolAprobacion))}
+              disabled={pending || (rolAprobacion === "member" && !areaAprobacion)}
+              onClick={() =>
+                ejecutar(() =>
+                  aprobarUsuario(
+                    user.id,
+                    rolAprobacion === "admin" ? null : areaAprobacion,
+                    rolAprobacion,
+                  ),
+                )
+              }
               className="inline-flex h-9 items-center gap-2 bg-azul px-4 text-sm text-white hover:bg-azul-claro disabled:opacity-50"
             >
               {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
@@ -177,9 +204,16 @@ export function UserRow({
         <div className="mt-3">
           <div className="flex flex-wrap items-center gap-2">
             {user.areas.length === 0 ? (
-              <span className="text-xs text-warn-tx">
-                Sin área asignada: no verá ningún indicador.
-              </span>
+              user.role === "admin" ? (
+                <span className="inline-flex items-center gap-1.5 bg-azul-wash p-[5px_8px] text-xs text-azul">
+                  <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
+                  Vicerrectoría Académica
+                </span>
+              ) : (
+                <span className="text-xs text-warn-tx">
+                  Sin área asignada: no verá ningún indicador.
+                </span>
+              )
             ) : (
               user.areas.map((a) => (
                 <span
