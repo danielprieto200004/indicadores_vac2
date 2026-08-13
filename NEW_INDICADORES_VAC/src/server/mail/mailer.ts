@@ -30,14 +30,37 @@ export type SendResult =
   | { status: "disabled"; reason: string }
   | { status: "error"; error: string };
 
-export function mailerStatus(): { configured: boolean; from: string | null; reason?: string } {
+/**
+ * El motivo se escribe para quien USA la plataforma, no para quien la
+ * programa: «Falta RESEND_API_KEY» no le dice nada a la persona de la
+ * Vicerrectoría que abre esta pantalla. El detalle técnico va en `detail`,
+ * que solo se registra en el servidor.
+ */
+export function mailerStatus(): {
+  configured: boolean;
+  from: string | null;
+  reason?: string;
+  detail?: string;
+} {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
+
   if (!key) {
-    return { configured: false, from: null, reason: "Falta RESEND_API_KEY" };
+    return {
+      configured: false,
+      from: null,
+      reason:
+        "Todavía no se ha conectado un servicio de correo, así que la plataforma no puede enviar por su cuenta",
+      detail: "Falta RESEND_API_KEY",
+    };
   }
   if (!from) {
-    return { configured: false, from: null, reason: "Falta MAIL_FROM" };
+    return {
+      configured: false,
+      from: null,
+      reason: "Falta definir desde qué dirección se envían los correos",
+      detail: "Falta MAIL_FROM",
+    };
   }
   return { configured: true, from };
 }

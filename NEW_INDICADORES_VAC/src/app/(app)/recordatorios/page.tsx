@@ -1,4 +1,4 @@
-import { CircleCheck, TriangleAlert, Lock } from "lucide-react";
+import { CircleCheck, TriangleAlert, Lock, Mail } from "lucide-react";
 
 import { requireAdmin } from "@/server/auth/guards";
 import { buildReminderPlan, buildMessage } from "@/server/repositories/reminders";
@@ -76,20 +76,30 @@ export default async function RecordatoriosPage() {
                 {plan.recipients.length}
               </div>
             </Cell>
+            {/*
+              Enviar a mano es una decisión tomada, no una falla: mostrarlo en
+              naranja de advertencia haría que un administrador crea que algo
+              está roto y vaya a buscar quién lo arregla.
+            */}
             <Cell>
-              <div className="text-xs text-tx-3">Envío automático</div>
+              <div className="text-xs text-tx-3">Forma de envío</div>
               <div className="mt-1.5 text-sm">
                 {correo.configured ? (
                   <span className="inline-flex items-center gap-1.5 text-ok-tx">
                     <CircleCheck className="size-4" aria-hidden="true" />
-                    Configurado
+                    Automático
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-warn-tx">
-                    <TriangleAlert className="size-4" aria-hidden="true" />
-                    Sin configurar
+                  <span className="inline-flex items-center gap-1.5 text-tx-2">
+                    <Mail className="size-4" aria-hidden="true" />
+                    Manual
                   </span>
                 )}
+              </div>
+              <div className="mt-1 text-xs text-tx-3">
+                {correo.configured
+                  ? "La plataforma los manda sola"
+                  : "Copias el mensaje y lo envías tú"}
               </div>
             </Cell>
           </Grid>

@@ -66,11 +66,12 @@ export function SendPanel({
   return (
     <>
       {!correoListo ? (
-        <div className="border-l-2 border-warn bg-warn-bg p-3.5 text-sm text-warn-tx">
-          <div className="font-semibold">El envío automático no está configurado</div>
+        <div className="border-l-2 border-azul bg-azul-wash p-3.5 text-sm text-azul">
+          <div className="font-semibold">Los correos se envían a mano</div>
           <p className="mt-1 leading-relaxed">
-            {motivo}. Mientras tanto puedes copiar cada mensaje y enviarlo desde tu correo — el
-            texto de abajo es el mismo que saldría automáticamente.
+            {motivo}. Abre cada persona en la lista, dale <b className="font-semibold">Copiar</b> y
+            pega el mensaje en un correo nuevo desde tu cuenta de UNIMINUTO. Llega mejor así:
+            reconocen tu dirección.
           </p>
         </div>
       ) : null}
