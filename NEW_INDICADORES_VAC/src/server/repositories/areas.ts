@@ -196,7 +196,12 @@ export async function getAreaDetail(
   };
 }
 
-async function loadHistories(
+/**
+ * Bitácoras de varios indicadores en DOS consultas, no una por indicador.
+ * La usa también la pantalla de gestión, donde el panel de reporte muestra
+ * el historial al lado del formulario.
+ */
+export async function loadHistories(
   idsAporte: string[],
   idsPropios: string[],
 ): Promise<Map<string, Report[]>> {

@@ -43,6 +43,7 @@ export function ReportForm({
   target,
   targetDescription,
   existing,
+  onSaved,
 }: {
   indicatorId: string;
   source: "contribution" | "own";
@@ -52,6 +53,8 @@ export function ReportForm({
   target: number | null;
   targetDescription: string | null;
   existing: { currentValue: number | null; percent: number } | null;
+  /** Se llama tras guardar. El panel lo usa para cerrarse solo. */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -153,6 +156,7 @@ export function ReportForm({
       setArchivos([]);
       setEnlaces([]);
       router.refresh();
+      onSaved?.();
     });
   }
 
