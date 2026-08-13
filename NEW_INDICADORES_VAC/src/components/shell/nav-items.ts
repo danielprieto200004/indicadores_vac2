@@ -24,8 +24,20 @@ export const NAV: NavItem[] = [
   { href: "/usuarios", label: "Usuarios", roles: ["admin"] },
 ];
 
-export function navFor(role: Role): NavItem[] {
-  return NAV.filter((i) => i.roles.includes(role));
+/**
+ * El menú de quien reporta debe nombrar lo que esa persona va a encontrar.
+ *
+ * «Áreas y escuelas» promete un directorio de las once; un miembro solo ve
+ * la suya, así que el rótulo estaría mintiendo. Se usa una forma corta y no
+ * el nombre del área: «Dirección de Currículo, Enseñanza y Evaluación» no
+ * cabe en una barra de 248px y se partiría en tres renglones. El nombre
+ * completo ya encabeza la página.
+ */
+export function navFor(role: Role, areaCount = 0): NavItem[] {
+  return NAV.filter((i) => i.roles.includes(role)).map((i) => {
+    if (i.href !== "/areas" || role === "admin") return i;
+    return { ...i, label: areaCount > 1 ? "Mis áreas" : "Mi área" };
+  });
 }
 
 export function isActive(href: string, pathname: string): boolean {

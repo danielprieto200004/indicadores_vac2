@@ -10,9 +10,17 @@ import { isActive, navFor } from "@/components/shell/nav-items";
 import type { Profile } from "@/server/domain";
 import { quarterLabel, quarterOf } from "@/lib/utils";
 
-function Nav({ role, onNavigate }: { role: Profile["role"]; onNavigate?: () => void }) {
+function Nav({
+  role,
+  areaCount,
+  onNavigate,
+}: {
+  role: Profile["role"];
+  areaCount: number;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
-  const items = navFor(role);
+  const items = navFor(role, areaCount);
 
   return (
     <nav aria-label="Navegación principal" className="pt-3.5">
@@ -119,7 +127,7 @@ export function AppShell({
       */}
       <div className="grid min-h-[calc(100dvh-51px)] md:grid-cols-[248px_minmax(0,1fr)] print:block print:min-h-0">
         <aside className="hidden border-r border-border bg-layer md:block no-print">
-          <Nav role={profile.role} />
+          <Nav role={profile.role} areaCount={profile.areas.length} />
           <form action="/auth/signout" method="post" className="p-3">
             <button
               type="submit"
@@ -149,7 +157,11 @@ export function AppShell({
               </Dialog.Close>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <Nav role={profile.role} onNavigate={() => setOpen(false)} />
+              <Nav
+                role={profile.role}
+                areaCount={profile.areas.length}
+                onNavigate={() => setOpen(false)}
+              />
             </div>
             <form action="/auth/signout" method="post" className="border-t border-border p-3">
               <button
