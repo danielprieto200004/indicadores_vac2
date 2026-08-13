@@ -107,19 +107,33 @@ function LineaTiempo({ history }: { history: Report[] }) {
   );
 }
 
-export function AreaDetailView({ detail }: { detail: AreaDetail }) {
+export function AreaDetailView({
+  detail,
+  hideHeader = false,
+}: {
+  detail: AreaDetail;
+  /**
+   * Cuando el usuario tiene una sola área, el título de la página ya dice su
+   * nombre. Repetirlo aquí sería el mismo texto dos veces seguidas.
+   */
+  hideHeader?: boolean;
+}) {
   const { summary: s, indicators, objectives } = detail;
   const tipoTxt =
     s.type === "escuela" ? "Escuela" : s.type === "direccion" ? "Dirección" : "Otra dependencia";
 
   return (
-    <div className="max-h-[78vh] overflow-y-auto bg-bg">
-      <div className="border-b border-border bg-layer px-6 pb-4 pt-5">
-        <span className="inline-block bg-azul-wash px-[9px] py-[3px] text-[11px] font-semibold uppercase tracking-[.32px] text-azul">
-          {tipoTxt}
-        </span>
-        <h2 className="mt-2 text-[24px] font-normal leading-[1.25]">{s.name}</h2>
-      </div>
+    // Con lista maestra al lado, el detalle tiene su propio scroll para que
+    // las dos columnas se muevan por separado. Sin ella, fluye con la página.
+    <div className={hideHeader ? "bg-bg" : "max-h-[78vh] overflow-y-auto bg-bg"}>
+      {hideHeader ? null : (
+        <div className="border-b border-border bg-layer px-6 pb-4 pt-5">
+          <span className="inline-block bg-azul-wash px-[9px] py-[3px] text-[11px] font-semibold uppercase tracking-[.32px] text-azul">
+            {tipoTxt}
+          </span>
+          <h2 className="mt-2 text-[24px] font-normal leading-[1.25]">{s.name}</h2>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         {[

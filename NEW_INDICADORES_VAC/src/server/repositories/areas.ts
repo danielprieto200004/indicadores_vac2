@@ -91,19 +91,27 @@ const promedio = (xs: number[]): number | null =>
   xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
 
 /**
- * Todas las áreas con sus cifras, para la lista de la izquierda.
+ * Áreas visibles para este perfil, con sus cifras.
  *
- * Se calcula sobre TODOS los indicadores del área aunque quien mire sea de
- * otra: el panorama institucional se lee completo. Lo que sí se restringe es
- * el detalle, en `getAreaDetail`.
+ * Un ADMINISTRADOR ve las once y puede compararlas. Un MIEMBRO ve solo la
+ * suya: las observaciones que escribe un área sobre por qué va como va son
+ * suyas, y no tienen por qué leerlas las demás direcciones.
+ *
+ * Las CIFRAS de cada área sí se calculan completas —sobre todos sus
+ * indicadores, no solo los que el usuario podría tocar— porque un avance a
+ * medias sería un dato equivocado, no un dato protegido.
  */
 export async function listAreaSummaries(profile: Profile): Promise<AreaSummary[]> {
   const vistaAdmin: Profile = { ...profile, role: "admin" };
-  const [areas, indicators, objectives] = await Promise.all([
+  const propias = new Set(profile.areas.map((a) => a.id));
+
+  const [todas, indicators, objectives] = await Promise.all([
     listAreas(),
     listIndicators(vistaAdmin, {}),
     listObjectives(vistaAdmin, {}),
   ]);
+
+  const areas = profile.role === "admin" ? todas : todas.filter((a) => propias.has(a.id));
 
   const indiceObjetivo = new Map(objectives.map((o, i) => [o.id, i]));
 
@@ -143,6 +151,9 @@ export async function getAreaDetail(
   profile: Profile,
   areaId: string,
 ): Promise<AreaDetail | null> {
+  // `listAreaSummaries` ya filtra por rol, así que si el área no aparece
+  // ahí es porque este perfil no puede verla. Se devuelve null y la página
+  // responde 404: un 403 confirmaría que el área existe.
   const summaries = await listAreaSummaries(profile);
   const summary = summaries.find((a) => a.id === areaId);
   if (!summary) return null;
