@@ -19,7 +19,7 @@ export const NAV: NavItem[] = [
   { href: "/indicadores", label: "Gestión de indicadores", roles: ["member", "admin"] },
   { href: "/areas", label: "Áreas y escuelas", roles: ["member", "admin"], pending: true },
   { href: "/cierre", label: "Cierre de año", roles: ["admin"], group: "Gestión", pending: true },
-  { href: "/reportes", label: "Reportes", roles: ["admin"], pending: true },
+  { href: "/reportes", label: "Reportes", roles: ["admin"] },
   { href: "/usuarios", label: "Usuarios", roles: ["admin"], pending: true },
 ];
 

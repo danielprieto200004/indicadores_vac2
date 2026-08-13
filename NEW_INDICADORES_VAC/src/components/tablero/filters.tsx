@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 
 /**
@@ -18,6 +18,10 @@ export function Filters({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  // El mismo control sirve en el tablero y en el reporte, así que la ruta se
+  // lee del navegador en vez de estar fija: escribirla a mano aquí sacaría al
+  // usuario de la página al cambiar un filtro.
+  const pathname = usePathname();
 
   const area = params.get("area") ?? "";
   const objetivo = params.get("objetivo") ?? "";
@@ -26,7 +30,7 @@ export function Filters({
     const next = new URLSearchParams(params.toString());
     if (value) next.set(key, value);
     else next.delete(key);
-    router.push(next.size ? `/?${next}` : "/", { scroll: false });
+    router.push(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
   }
 
   const base =
@@ -82,7 +86,7 @@ export function Filters({
       {area || objetivo ? (
         <button
           type="button"
-          onClick={() => router.push("/", { scroll: false })}
+          onClick={() => router.push(pathname, { scroll: false })}
           className="px-1.5 text-sm text-azul-claro hover:underline"
         >
           Quitar filtros

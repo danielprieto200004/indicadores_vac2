@@ -139,8 +139,45 @@
   .no-print {
     display: none !important;
   }
+
+  /*
+    Sin esto el navegador descarta los fondos al imprimir "para ahorrar
+    tinta", y el semáforo —que es información, no decoración— sale en
+    blanco. Las barras de las gráficas desaparecerían por completo.
+  */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* La retícula gris que da profundidad en pantalla solo ensucia el papel. */
+  body {
+    color: #000;
+  }
+
+  /* Que un bloque no se parta a la mitad entre dos páginas. */
   section,
-  tr {
+  tr,
+  figure,
+  li,
+  table {
     break-inside: avoid;
+  }
+  h1,
+  h2 {
+    break-after: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+
+  /* La tabla de detalle se lee entera: en papel no hay scroll horizontal. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 8.5pt;
   }
 }
