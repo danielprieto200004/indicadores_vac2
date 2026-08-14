@@ -1,4 +1,4 @@
-# Qué falta — verificado el 13 de agosto de 2026
+# Qué falta — verificado el 13 de agosto, actualizado el 14
 
 Auditoría del estado real, no de memoria. Cada punto se comprobó contra el
 código, la base de datos o el servidor.
@@ -7,22 +7,24 @@ código, la base de datos o el servidor.
 
 ## 1 · Bloquea salir a producción
 
-- [ ] **Nada está subido a GitHub.** 24 commits existen solo en un disco duro.
+- [ ] **Nada está subido a GitHub.** 28 commits existen solo en un disco duro.
       Si esa carpeta se pierde, se pierde todo el trabajo de estas semanas.
       *Diez minutos. Es el único riesgo irreversible que tenemos hoy.*
 
 - [ ] **Azure sirve la plataforma vieja.** Comprobado: la URL responde 200 pero
       con el login anterior. La nueva solo existe en `localhost`.
 
-- [ ] **No hay recuperación de contraseña.** La plataforma anterior sí la tiene
-      —se construyó hace dos semanas, con código por correo— y la nueva no.
-      Alguien que olvide su clave se queda por fuera sin salida, y un admin no
-      puede cambiársela desde ninguna pantalla.
+- [x] ~~**No hay recuperación de contraseña.**~~ Hecha: `/recuperar`, con
+      código de 6 dígitos en dos pasos.
 
-- [ ] **No se puede editar ni retirar un indicador.** Se pueden crear y
-      reportar, pero no corregir el nombre, la meta o el enunciado. La vieja sí
-      lo permite. Mientras falte, un admin tendría que volver a la otra para
-      arreglar un error de digitación.
+- [x] ~~**No se puede editar ni retirar un indicador.**~~ Hecho: tercera
+      pestaña «Corregir» en el panel de Gestión. El área corrige su texto y su
+      meta; solo un admin retira, y retirar es `active = false`, nunca un
+      borrado.
+
+- [ ] **Falta editar los OBJETIVOS macro.** Se dejó por fuera a propósito.
+      Es la pantalla que permitiría llenar `nombre_corto` y corregir un
+      enunciado sin volver a la plataforma anterior.
 
 ---
 
