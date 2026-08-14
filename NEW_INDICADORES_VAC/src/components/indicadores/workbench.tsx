@@ -303,6 +303,7 @@ export function Workbench({
           indicator={actual}
           periodId={periodId}
           periodLabel={periodLabel}
+          isAdmin={isAdmin}
           onClose={() => setAbierto(null)}
         />
       ) : null}

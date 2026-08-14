@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 
 import { ReportForm } from "@/components/indicadores/report-form";
 import { ReportHistory } from "@/components/indicadores/report-history";
+import { EditTab } from "@/components/indicadores/edit-tab";
 import type { WorkbenchIndicator } from "@/components/indicadores/workbench";
 
 /**
@@ -22,14 +23,16 @@ export function ReportPanel({
   indicator,
   periodId,
   periodLabel,
+  isAdmin,
   onClose,
 }: {
   indicator: WorkbenchIndicator;
   periodId: string;
   periodLabel: string;
+  isAdmin: boolean;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"nuevo" | "historial">("nuevo");
+  const [tab, setTab] = useState<"nuevo" | "historial" | "editar">("nuevo");
 
   // Escape cierra, y el fondo no se desplaza mientras el panel está abierto.
   useEffect(() => {
@@ -81,8 +84,9 @@ export function ReportPanel({
         <div className="flex border-b border-border">
           {(
             [
-              ["nuevo", indicator.currentReport ? "Actualizar reporte" : "Reportar avance"],
+              ["nuevo", indicator.currentReport ? "Actualizar" : "Reportar"],
               ["historial", `Historial (${indicator.history.length})`],
+              ["editar", "Corregir"],
             ] as const
           ).map(([k, etiqueta]) => (
             <button
@@ -113,8 +117,10 @@ export function ReportPanel({
               existing={indicator.currentReport}
               onSaved={onClose}
             />
-          ) : (
+          ) : tab === "historial" ? (
             <ReportHistory reports={indicator.history} />
+          ) : (
+            <EditTab indicator={indicator} isAdmin={isAdmin} onDone={onClose} />
           )}
         </div>
       </aside>
