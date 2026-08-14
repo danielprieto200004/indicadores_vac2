@@ -141,9 +141,13 @@ export async function buildPlanContext(profile: Profile): Promise<{
         i.target !== null
           ? `- Meta: ${i.target}${i.targetDescription ? ` ${i.targetDescription}` : ""}`
           : "- Meta: sin meta numérica",
+        // «SÍ REPORTÓ» explícito incluso cuando el avance es 0. Un 0% a secas
+        // se confunde con la ausencia de reporte, y el asistente ya cometió
+        // ese error: dijo que un indicador «no había reportado nada» cuando
+        // en realidad había reportado cero.
         l
-          ? `- Último reporte: ${pct(l.percent)}${l.value !== null ? ` (valor ${l.value})` : ""} en ${l.period?.label ?? "fecha desconocida"}`
-          : "- NUNCA HA REPORTADO",
+          ? `- SÍ REPORTÓ: ${pct(l.percent)}${l.value !== null ? ` (valor ${l.value})` : ""} en ${l.period?.label ?? "fecha desconocida"}`
+          : "- NUNCA HA REPORTADO (no existe ningún reporte para este indicador)",
         autor && `- Reportado por: ${autor}`,
         l?.comment && `- Observación: ${l.comment}`,
         l && `- Evidencia: ${l.evidence.length > 0 ? `${l.evidence.length} adjunta(s)` : "NINGUNA"}`,
