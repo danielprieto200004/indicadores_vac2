@@ -6,6 +6,10 @@ import { Loader2, Paperclip, Link2, X, CircleCheck } from "lucide-react";
 
 import { createSupabaseBrowserClient } from "@/server/supabase/client";
 import { guardarReporte } from "@/app/(app)/indicadores/actions";
+import {
+  extraerEvidencia,
+  type ResultadoExtraccion,
+} from "@/app/(app)/indicadores/evidencia-actions";
 import { computePercent, trafficLightFromPercent } from "@/lib/status";
 import { colorForPercent } from "@/lib/status-ui";
 import { StatusTag, Bar } from "@/components/ui/bits";
@@ -71,6 +75,10 @@ export function ReportForm({
   const [enlaceNuevo, setEnlaceNuevo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  // Archivos que se subieron pero de los que no se pudo leer el texto. No
+  // es un fallo del reporte —el archivo quedó guardado— pero quien sube
+  // debe saberlo para poder mandar un original legible si le importa.
+  const [ilegibles, setIlegibles] = useState<ResultadoExtraccion[]>([]);
 
   // El avance se calcula en vivo con la MISMA función que usa el servidor,
   // para que lo que se ve antes de guardar sea lo que queda guardado.
@@ -110,6 +118,7 @@ export function ReportForm({
     }
 
     let rutas: string[] = [];
+    const nombres: string[] = [];
 
     if (archivos.length) {
       setSubiendo(true);
@@ -124,6 +133,7 @@ export function ReportForm({
             .upload(ruta, file, { upsert: true });
           if (upErr) throw new Error(upErr.message);
           rutas.push(ruta);
+          nombres.push(file.name);
         }
       } catch (err) {
         setSubiendo(false);
@@ -136,6 +146,20 @@ export function ReportForm({
     }
 
     startTransition(async () => {
+      // La conversión a texto va DESPUÉS de subir y ANTES de guardar el
+      // reporte, pero nunca lo bloquea: si falla, el archivo ya está a salvo
+      // y el reporte se guarda igual. Solo se avisa.
+      if (rutas.length) {
+        const resultados = await Promise.all(
+          rutas.map((r, i) => extraerEvidencia(r, nombres[i] ?? "archivo").catch(() => null)),
+        );
+        setIlegibles(
+          resultados.filter(
+            (r): r is ResultadoExtraccion => r !== null && r.estado !== "listo",
+          ),
+        );
+      }
+
       const res = await guardarReporte({
         indicatorId,
         source,
@@ -346,6 +370,28 @@ export function ReportForm({
       {error ? (
         <div role="alert" className="mt-4 border-l-2 border-danger bg-danger-bg p-3 text-sm text-danger-tx">
           {error}
+        </div>
+      ) : null}
+
+      {/*
+        Naranja y no rojo: el archivo SÍ quedó guardado y el reporte también.
+        Lo único que no se pudo es leer su texto. Marcarlo como error haría
+        creer que hay que volver a subirlo.
+      */}
+      {ilegibles.length > 0 ? (
+        <div className="mt-4 border-l-2 border-warn bg-warn-bg p-3 text-sm text-warn-tx">
+          <div className="font-semibold">
+            {ilegibles.length === 1
+              ? "Un archivo quedó guardado, pero no se pudo leer su texto"
+              : `${ilegibles.length} archivos quedaron guardados, pero no se pudo leer su texto`}
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {ilegibles.map((x) => (
+              <li key={x.ruta}>
+                <b className="font-medium">{x.nombre}</b> — {x.motivo}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
