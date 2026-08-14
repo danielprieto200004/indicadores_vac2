@@ -19,11 +19,19 @@ export default async function LoginPage({
   return (
     <AuthLayout
       aside={
-        <div className="mt-5 border-t border-border pt-5 text-center text-[13px] text-tx-2">
-          ¿Es tu primera vez aquí?{" "}
-          <Link href="/registro" className="font-medium text-azul-claro hover:underline">
-            Solicita acceso
-          </Link>
+        <div className="mt-5 space-y-2.5 border-t border-border pt-5 text-center text-[13px] text-tx-2">
+          <p>
+            ¿Olvidaste tu contraseña?{" "}
+            <Link href="/recuperar" className="font-medium text-azul-claro hover:underline">
+              Recupérala aquí
+            </Link>
+          </p>
+          <p>
+            ¿Es tu primera vez aquí?{" "}
+            <Link href="/registro" className="font-medium text-azul-claro hover:underline">
+              Solicita acceso
+            </Link>
+          </p>
         </div>
       }
     >
