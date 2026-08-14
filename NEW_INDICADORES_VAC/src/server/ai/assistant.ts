@@ -1,0 +1,136 @@
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+
+import { buildPlanContext } from "@/server/ai/context";
+import type { Profile } from "@/server/domain";
+
+/**
+ * ASISTENTE DE CONSULTA — solo administradores.
+ *
+ * Responde preguntas sobre el estado del plan usando ÚNICAMENTE la
+ * fotografía en Markdown que arma `context.ts`. No tiene acceso a la base ni
+ * herramientas para consultarla, así que no puede inventar un dato que no
+ * esté ahí; y como el texto es el mismo que se le manda, cualquier respuesta
+ * se puede verificar.
+ *
+ * Modelo: Haiku 4.5, el más económico de la familia. Para este trabajo
+ * —leer una tabla y resumirla— alcanza de sobra, y una pregunta cuesta
+ * centavos.
+ *
+ * El contexto va en un bloque con caché porque es idéntico entre preguntas
+ * y solo cambia cuando alguien reporta: a partir de la segunda consulta esa
+ * parte cuesta una décima parte.
+ */
+
+const MODELO = "claude-haiku-4-5";
+
+export type AssistantStatus = { configured: boolean; reason?: string };
+
+export function assistantStatus(): AssistantStatus {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return {
+      configured: false,
+      reason:
+        "Todavía no se ha conectado el servicio de inteligencia artificial, así que el asistente no puede responder",
+    };
+  }
+  return { configured: true };
+}
+
+const INSTRUCCIONES = `Eres el asistente de seguimiento del plan de desarrollo de la Vicerrectoría Académica de UNIMINUTO, Rectoría Bogotá. Respondes a administradores que necesitan saber cómo va el plan.
+
+REGLAS QUE NO PUEDES ROMPER:
+
+1. Responde SOLO con lo que aparece en la fotografía del plan que recibes. Si te preguntan algo que no está ahí, dilo con claridad: "Eso no está en los datos". Nunca completes con supuestos.
+
+2. Cita SIEMPRE las cifras exactas. "Investigación va en 31%" y no "Investigación va mal".
+
+3. Distingue tres cosas que se confunden:
+   - un indicador en rojo REPORTÓ y va mal;
+   - un indicador SIN REPORTE no se sabe cómo va;
+   - un área con pocos reportes puede mostrar un promedio alto que no significa nada.
+   Cuando la diferencia importe para la respuesta, señálala.
+
+4. Cuando te pregunten por una persona, busca en "Reportado por". Si esa persona no aparece, dilo en vez de adivinar.
+
+FORMA DE RESPONDER:
+
+- TEXTO PLANO. Nada de Markdown: ni #, ni **, ni tablas, ni encabezados. La pantalla no los interpreta y saldrían los símbolos crudos.
+- Para enumerar, empieza la línea con «· » y nada más.
+- En español, directo, sin saludos ni preámbulos. Empieza por la respuesta.
+- MÁXIMO 150 PALABRAS. Es un límite estricto: si no cabe, prioriza lo que exige decisión y ofrece ampliar.
+- Si detectas algo que quien pregunta debería saber aunque no lo haya preguntado —un área sin ningún reporte, una observación que contradice la cifra—, dilo en una línea al final.
+- Nunca inventes nombres de personas, áreas ni indicadores.`;
+
+export type AssistantResult =
+  | { ok: true; answer: string; costo: { entrada: number; salida: number; cache: number } }
+  | { ok: false; error: string };
+
+export async function askAssistant(
+  profile: Profile,
+  question: string,
+): Promise<AssistantResult> {
+  const estado = assistantStatus();
+  if (!estado.configured) return { ok: false, error: estado.reason! };
+
+  const pregunta = question.trim();
+  if (pregunta.length < 3) return { ok: false, error: "Escribe una pregunta." };
+  if (pregunta.length > 500) {
+    return { ok: false, error: "La pregunta es muy larga. Resúmela en una o dos frases." };
+  }
+
+  try {
+    const { markdown } = await buildPlanContext(profile);
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+    const res = await client.messages.create({
+      model: MODELO,
+      max_tokens: 1200,
+      system: [
+        { type: "text", text: INSTRUCCIONES },
+        {
+          type: "text",
+          text: `FOTOGRAFÍA DEL PLAN\n\n${markdown}`,
+          // El plan solo cambia cuando alguien reporta; entre preguntas es
+          // idéntico, así que se cachea y la segunda consulta cuesta menos.
+          cache_control: { type: "ephemeral" },
+        },
+      ],
+      messages: [{ role: "user", content: pregunta }],
+    });
+
+    const answer = res.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
+
+    if (!answer) return { ok: false, error: "El asistente no devolvió respuesta." };
+
+    return {
+      ok: true,
+      answer,
+      costo: {
+        entrada: res.usage.input_tokens,
+        salida: res.usage.output_tokens,
+        cache: res.usage.cache_read_input_tokens ?? 0,
+      },
+    };
+  } catch (e) {
+    // El mensaje crudo de la API puede incluir detalles de la clave; se
+    // resume para la pantalla y el detalle queda en los registros.
+    console.error("[asistente]", e);
+    const msg = e instanceof Error ? e.message : "";
+    if (/rate.?limit|429/i.test(msg)) {
+      return { ok: false, error: "Demasiadas consultas seguidas. Espera un momento." };
+    }
+    if (/credit|billing|402/i.test(msg)) {
+      return { ok: false, error: "La cuenta de Anthropic no tiene saldo disponible." };
+    }
+    if (/401|authentication/i.test(msg)) {
+      return { ok: false, error: "La clave de API no es válida o fue revocada." };
+    }
+    return { ok: false, error: "No se pudo consultar al asistente. Intenta de nuevo." };
+  }
+}
