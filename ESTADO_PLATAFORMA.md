@@ -70,6 +70,17 @@ código, la base de datos o el servidor.
       existe como área. Hoy solo se imprime, así que no rompe nada — pero no se
       puede consultar quién responde por un objetivo.
 
+- [ ] **Verificar si `uniminuto.edu.co` es un dominio real.** Está en la lista
+      de dominios que pueden registrarse porque una cuenta lo usaba, pero esa
+      cuenta resultó ser un duplicado sin ningún reporte
+      (`patricia.lopez.o@uniminuto.edu.co`, frente a la `.edu` que tiene 10).
+      Si el dominio no existe de verdad, le estamos abriendo la puerta a uno
+      que nadie controla. *Se decidió no tocar nada hasta confirmarlo con quien
+      administre el correo institucional.*
+
+- [ ] **Cuenta duplicada de Patricia López**, en observación. Se deja como está
+      por ahora; si se confirma que sobra, se elimina sin pérdida.
+
 - [ ] **La ruta de evidencias de la plataforma VIEJA no valida permisos.**
       Funciona hoy porque Supabase Storage filtra por debajo. Cuando las
       evidencias se muevan a Azure Blob —que no tiene RLS— queda abierta. La
