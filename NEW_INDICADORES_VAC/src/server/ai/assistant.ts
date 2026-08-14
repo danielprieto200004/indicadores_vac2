@@ -3,6 +3,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 
 import { buildPlanContext } from "@/server/ai/context";
+import { HERRAMIENTA_EVIDENCIA, leerEvidencia } from "@/server/ai/evidence-tool";
 import type { Profile } from "@/server/domain";
 
 /**
@@ -56,6 +57,8 @@ REGLAS QUE NO PUEDES ROMPER:
 
 4. Cuando te pregunten por una persona, busca en "Reportado por". Si esa persona no aparece, dilo en vez de adivinar.
 
+4b. La fotografía te dice CUÁNTAS evidencias tiene cada indicador, no qué dicen. Si la pregunta necesita el CONTENIDO de un documento —«qué dice la evidencia de…», «en qué se basa ese 40%»— usa la herramienta leer_evidencia. Para todo lo demás no la uses: las cifras y las observaciones ya están aquí y abrir documentos sin necesidad cuesta dinero.
+
 5. LOS CONTEOS SALEN DE LA TABLA DE ÁREAS. Nunca los calcules ni los supongas: esa tabla ya trae cuántos indicadores tiene cada área y cuántos reportaron.
 
 6. NO INVENTES SECCIONES VACÍAS. Si ningún indicador del área está marcado como "NUNCA HA REPORTADO", no escribas ese apartado. Un encabezado con contenido inventado debajo es peor que no ponerlo.
@@ -91,21 +94,57 @@ export async function askAssistant(
     const { markdown } = await buildPlanContext(profile);
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-    const res = await client.messages.create({
+    const system: Anthropic.TextBlockParam[] = [
+      { type: "text", text: INSTRUCCIONES },
+      {
+        type: "text",
+        text: `FOTOGRAFÍA DEL PLAN\n\n${markdown}`,
+        // El plan solo cambia cuando alguien reporta; entre preguntas es
+        // idéntico, así que se cachea y la segunda consulta cuesta menos.
+        cache_control: { type: "ephemeral" },
+      },
+    ];
+
+    const mensajes: Anthropic.MessageParam[] = [{ role: "user", content: pregunta }];
+
+    // Bucle de herramientas. Se limita a DOS vueltas: si el modelo pide leer
+    // más documentos que eso, la pregunta es demasiado amplia y conviene que
+    // responda con lo que tiene en vez de encadenar lecturas caras.
+    let res = await client.messages.create({
       model: MODELO,
       max_tokens: 1200,
-      system: [
-        { type: "text", text: INSTRUCCIONES },
-        {
-          type: "text",
-          text: `FOTOGRAFÍA DEL PLAN\n\n${markdown}`,
-          // El plan solo cambia cuando alguien reporta; entre preguntas es
-          // idéntico, así que se cachea y la segunda consulta cuesta menos.
-          cache_control: { type: "ephemeral" },
-        },
-      ],
-      messages: [{ role: "user", content: pregunta }],
+      system,
+      tools: [HERRAMIENTA_EVIDENCIA],
+      messages: mensajes,
     });
+
+    let vueltas = 0;
+    while (res.stop_reason === "tool_use" && vueltas < 2) {
+      vueltas++;
+      mensajes.push({ role: "assistant", content: res.content });
+
+      const resultados: Anthropic.ToolResultBlockParam[] = [];
+      for (const bloque of res.content) {
+        if (bloque.type !== "tool_use") continue;
+        const entrada = bloque.input as { nombre_indicador?: string };
+        const texto = await leerEvidencia(entrada.nombre_indicador ?? "");
+        resultados.push({
+          type: "tool_result",
+          tool_use_id: bloque.id,
+          content: texto,
+        });
+      }
+
+      mensajes.push({ role: "user", content: resultados });
+
+      res = await client.messages.create({
+        model: MODELO,
+        max_tokens: 1200,
+        system,
+        tools: [HERRAMIENTA_EVIDENCIA],
+        messages: mensajes,
+      });
+    }
 
     const answer = res.content
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
