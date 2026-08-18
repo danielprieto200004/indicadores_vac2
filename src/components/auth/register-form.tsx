@@ -11,10 +11,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+/**
+ * Dominios institucionales aceptados.
+ *
+ * Esta lista es SOLO para dar un mensaje claro antes de enviar el formulario.
+ * El candado de verdad está en la base de datos (migración 019): un trigger
+ * sobre `auth.users` rechaza cualquier otro dominio. Si aquí se olvidara un
+ * dominio nuevo, el registro fallaría con el error de la base — molesto, pero
+ * nunca inseguro. Al revés sería lo grave.
+ */
+const DOMINIOS_INSTITUCIONALES = ["uniminuto.edu", "uniminuto.edu.co"];
+
 const schema = z
   .object({
     fullName: z.string().min(3, "Ingresa tu nombre completo"),
-    email: z.string().email("Ingresa un correo válido"),
+    email: z
+      .string()
+      .email("Ingresa un correo válido")
+      .refine(
+        (v) => DOMINIOS_INSTITUCIONALES.includes(v.split("@")[1]?.toLowerCase() ?? ""),
+        "Usa tu correo institucional @uniminuto.edu",
+      ),
     password: z.string().min(8, "Mínimo 8 caracteres"),
     passwordConfirm: z.string().min(8, "Mínimo 8 caracteres"),
   })
@@ -52,7 +69,14 @@ export function RegisterForm() {
     });
 
     if (error) {
-      setServerError(error.message);
+      // Cuando el trigger de dominio rechaza el registro, Supabase devuelve
+      // "Database error saving new user", que no le dice nada a quien lo lee.
+      const esRechazoDeDominio = /database error saving new user/i.test(error.message);
+      setServerError(
+        esRechazoDeDominio
+          ? "Esta plataforma es de uso exclusivo institucional. Regístrate con tu correo @uniminuto.edu."
+          : error.message,
+      );
       return;
     }
 

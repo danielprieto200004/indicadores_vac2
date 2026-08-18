@@ -22,6 +22,34 @@ function asIntOrNull(v: FormDataEntryValue | null) {
   return Math.trunc(n);
 }
 
+/**
+ * Exige que quien invoca sea administrador, y devuelve su usuario.
+ *
+ * Las Server Actions son invocables por CUALQUIER cliente autenticado que
+ * conozca su identificador: no basta con que el botón solo se pinte para un
+ * admin. El resto de acciones de este archivo quedan protegidas por las
+ * policies RLS de Postgres, pero las que usan la clave de servicio se saltan
+ * RLS por diseño y deben comprobar el rol aquí de forma explícita.
+ */
+async function requireAdmin() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("No autenticado");
+
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw new Error("No se pudo verificar el rol");
+  if (profile?.role !== "admin") throw new Error("No autorizado");
+
+  return user;
+}
+
 export async function adminCreateArea(formData: FormData) {
   const name = asText(formData.get("name"));
   const type = asText(formData.get("type"));
@@ -348,12 +376,25 @@ export async function adminDeleteArea(id: string) {
 // --- Eliminar: Usuario (borra de Auth y cascada a profiles/profile_areas) ---
 export async function adminDeleteUser(profileId: string) {
   if (!profileId) throw new Error("Falta id de usuario");
+
+  // Esta acción usa la clave de servicio y por tanto se salta RLS:
+  // la verificación de rol es la ÚNICA barrera.
+  const caller = await requireAdmin();
+
+  // Evita que un administrador se borre a sí mismo y deje el sistema
+  // sin quien apruebe usuarios.
+  if (caller.id === profileId) {
+    throw new Error("No puedes eliminar tu propia cuenta");
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) throw new Error("Configuración de Supabase faltante");
+
   const admin = createClient(url, serviceKey);
   const { error } = await admin.auth.admin.deleteUser(profileId);
   if (error) throw new Error(error.message);
+
   revalidatePath("/app/admin/usuarios");
 }
 

@@ -1,0 +1,90 @@
+# Despliegue de Indicadores VAC a Azure App Service.
+#
+# La base de datos SIGUE EN SUPABASE. Este workflow solo mueve la aplicación
+# de Vercel a Azure; la migración de datos a SQL Server es un paso posterior
+# e independiente.
+#
+# Se compila aquí, no en Azure: App Service usaría Oryx, que es lento y
+# necesitaría las dependencias de desarrollo en el servidor. Aquí se compila
+# y se sube únicamente la salida `standalone`.
+
+name: Desplegar a Azure App Service
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permite lanzarlo a mano desde la pestaña Actions
+
+env:
+  NODE_VERSION: "22.x"
+
+jobs:
+  build:
+    name: Compilar
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      # OJO — las variables NEXT_PUBLIC_* se incrustan en el paquete del
+      # navegador AL COMPILAR, no al arrancar. Ponerlas solo en la
+      # configuración de App Service NO funciona: tienen que estar aquí.
+      # No son secretas (viajan al navegador de todos modos), pero se guardan
+      # como secrets de GitHub para no tener la URL del proyecto en el
+      # repositorio.
+      #
+      # SUPABASE_SERVICE_ROLE_KEY NO va aquí a propósito: solo la usa el
+      # servidor, se lee en tiempo de ejecución, y meterla en la compilación
+      # sería arriesgar que termine en el paquete del navegador.
+      - name: Compilar
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME }}
+        run: npm run build
+
+      # `standalone` deja fuera los archivos estáticos a propósito, porque en
+      # Vercel los sirve la CDN. Aquí los sirve el mismo servidor, así que hay
+      # que copiarlos dentro. Si se olvida este paso la aplicación arranca
+      # pero sale sin estilos ni JavaScript.
+      - name: Armar el paquete
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          if [ -d public ]; then cp -r public .next/standalone/public; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aplicacion
+          path: .next/standalone
+          include-hidden-files: true # sin esto se pierde .next/ del paquete
+
+  deploy:
+    name: Desplegar
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: produccion
+      url: ${{ steps.desplegar.outputs.webapp-url }}
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aplicacion
+
+      - name: Desplegar a App Service
+        id: desplegar
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: .

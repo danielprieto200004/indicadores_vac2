@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+/* ============================================================
+   COLORES DE MARCA — lo único que se cambia al recibir el manual
+   de identidad. Valores provisionales.
+   ============================================================ */
+:root {
+  --azul: #002f6c;
+  --azul-claro: #0057b8;
+  --amarillo: #ffc72c;
+}
+
+/* ============================================================
+   Sistema Carbon (IBM) con la paleta institucional. Tema claro
+   únicamente: decisión explícita, no omisión.
+
+   Regla que gobierna el color: el AMARILLO es de marca y solo
+   aparece en cintillos, logo y subrayados. NUNCA junto a un
+   estado. Por eso "en desarrollo" es NARANJA #ff832b y no el
+   amarillo de Carbon: si convivieran, nadie distinguiría la
+   marca de una advertencia.
+
+   Los tres tonos de estado están VALIDADOS contra fondo blanco:
+   banda de luminosidad, piso de croma, separación bajo
+   daltonismo (ΔE 11.4 protanopia) y visión normal (ΔE 19.3).
+   No cambiarlos a ojo — revalidar si se tocan.
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f4f4;
+  --layer: #ffffff;
+  --layer-2: #f4f4f4;
+  --layer-hover: #e8e8e8;
+  --border: #e0e0e0;
+  --border-strong: #c6c6c6;
+
+  --tx: #161616;
+  --tx-2: #525252;
+  --tx-3: #6f6f6f;
+
+  --azul-wash: #e8eef7;
+
+  --ok: #198038;
+  --ok-bg: #defbe6;
+  --ok-tx: #0e6027;
+
+  --warn: #ff832b;
+  --warn-bg: #fff2e8;
+  --warn-tx: #8a3800;
+
+  --danger: #da1e28;
+  --danger-bg: #fff1f1;
+  --danger-tx: #a2191f;
+
+  --none: #8d8d8d;
+  --none-bg: #e0e0e0;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-layer: var(--layer);
+  --color-layer-2: var(--layer-2);
+  --color-layer-hover: var(--layer-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-tx: var(--tx);
+  --color-tx-2: var(--tx-2);
+  --color-tx-3: var(--tx-3);
+
+  --color-azul: var(--azul);
+  --color-azul-claro: var(--azul-claro);
+  --color-azul-wash: var(--azul-wash);
+  --color-amarillo: var(--amarillo);
+
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-tx: var(--ok-tx);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-tx: var(--warn-tx);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-tx: var(--danger-tx);
+  --color-none: var(--none);
+  --color-none-bg: var(--none-bg);
+
+  /* IBM Plex si está disponible; si no, la grotesca más cercana.
+     En producción se auto-hospeda con `npm i @ibm/plex`. */
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--tx);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.43;
+    letter-spacing: 0.16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Carbon no redondea nada, salvo las etiquetas de estado. */
+  .tn {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--azul-claro);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* El PDF del reporte sale por la impresión del navegador. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+
+  /*
+    Sin esto el navegador descarta los fondos al imprimir "para ahorrar
+    tinta", y el semáforo —que es información, no decoración— sale en
+    blanco. Las barras de las gráficas desaparecerían por completo.
+  */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* La retícula gris que da profundidad en pantalla solo ensucia el papel. */
+  body {
+    color: #000;
+  }
+
+  /* Que un bloque no se parta a la mitad entre dos páginas. */
+  section,
+  tr,
+  figure,
+  li,
+  table {
+    break-inside: avoid;
+  }
+  h1,
+  h2 {
+    break-after: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+
+  /* La tabla de detalle se lee entera: en papel no hay scroll horizontal. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 8.5pt;
+  }
+}
