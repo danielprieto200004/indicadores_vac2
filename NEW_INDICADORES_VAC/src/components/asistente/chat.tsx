@@ -1,35 +1,34 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Loader2, Send, Sparkles, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { Loader2, Search, ArrowRight, HelpCircle } from "lucide-react";
 
-import { preguntar } from "@/app/(app)/asistente/actions";
+import { consultar } from "@/app/(app)/asistente/actions";
+import type { ResultadoConsulta, Respuesta } from "@/server/consultas/tipos";
 
-type Turno =
-  | { rol: "usuario"; texto: string }
-  | { rol: "asistente"; texto: string; cacheado: boolean }
-  | { rol: "error"; texto: string };
+type Turno = { pregunta: string; resultado: ResultadoConsulta };
 
 const ATAJOS = [
+  "¿Cómo va el plan?",
   "¿Qué áreas están en riesgo?",
-  "¿Cuáles indicadores no han reportado nunca?",
-  "¿Qué objetivo macro está peor y por qué?",
-  "Resume el trimestre en cinco líneas",
+  "¿Cuáles nunca han reportado?",
+  "¿Qué falta por reportar?",
+  "¿Qué reportes no tienen evidencia?",
+  "¿Qué área va peor?",
 ];
 
 /**
- * Consulta al asistente.
+ * Consulta al plan.
  *
- * Las respuestas se muestran en un hilo pero cada pregunta va SOLA al
- * modelo, sin arrastrar las anteriores. Es deliberado: mantener el hilo
- * multiplicaría el costo en cada turno, y la pregunta típica aquí —«cómo va
- * tal área»— se responde sin necesitar lo anterior.
+ * Cada respuesta se CALCULA con los datos, no se redacta. Por eso se muestra
+ * como cifras y tablas y no como un párrafo: lo que se ve es exactamente lo
+ * que está guardado, sin nada en medio que pueda resumirlo mal.
  *
- * Debajo de cada respuesta se muestra si el plan viajó cacheado. No es
- * decoración: es la señal de que la consulta costó centavos y no dólares, y
- * quien administre esto va a querer saberlo.
+ * Toda respuesta lleva su fuente al pie —de cuántos indicadores salió, qué
+ * significa la cifra— porque un número sin su definición se malinterpreta.
  */
-export function Chat({ habilitado, motivo }: { habilitado: boolean; motivo?: string }) {
+export function Chat() {
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [texto, setTexto] = useState("");
   const [pending, startTransition] = useTransition();
@@ -38,41 +37,25 @@ export function Chat({ habilitado, motivo }: { habilitado: boolean; motivo?: str
   function enviar(pregunta: string) {
     const q = pregunta.trim();
     if (!q || pending) return;
-
-    setTurnos((t) => [...t, { rol: "usuario", texto: q }]);
     setTexto("");
 
     startTransition(async () => {
-      const res = await preguntar(q);
-      setTurnos((t) => [
-        ...t,
-        res.ok
-          ? { rol: "asistente", texto: res.answer, cacheado: res.costo.cache > 0 }
-          : { rol: "error", texto: res.error },
-      ]);
+      const resultado = await consultar(q);
+      setTurnos((t) => [...t, { pregunta: q, resultado }]);
       requestAnimationFrame(() => finRef.current?.scrollIntoView({ behavior: "smooth" }));
     });
   }
 
-  if (!habilitado) {
-    return (
-      <div className="border-l-2 border-warn bg-warn-bg p-4 text-sm text-warn-tx">
-        <div className="font-semibold">El asistente no está disponible</div>
-        <p className="mt-1 leading-relaxed">{motivo}</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-[520px] flex-col">
-      <div className="flex-1 space-y-4 overflow-y-auto bg-layer p-5">
+    <div className="flex min-h-[560px] flex-col">
+      <div className="flex-1 space-y-6 overflow-y-auto bg-layer p-5">
         {turnos.length === 0 ? (
-          <div className="py-6">
-            <div className="flex items-center gap-2 text-sm text-tx-2">
-              <Sparkles className="size-4 text-azul" aria-hidden="true" />
-              Pregunta sobre el estado del plan. Responde con las cifras y las observaciones
-              que las áreas reportaron.
-            </div>
+          <div className="py-4">
+            <p className="max-w-2xl text-sm leading-relaxed text-tx-2">
+              Pregunta por un área, una persona, un objetivo macro o el estado general. Las
+              respuestas se calculan con los datos de la plataforma: cada cifra es la que está
+              guardada.
+            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {ATAJOS.map((a) => (
                 <button
@@ -87,39 +70,24 @@ export function Chat({ habilitado, motivo }: { habilitado: boolean; motivo?: str
             </div>
           </div>
         ) : (
-          turnos.map((t, i) =>
-            t.rol === "usuario" ? (
-              <div key={i} className="flex justify-end">
-                <div className="max-w-[80%] bg-azul-wash p-3 text-sm text-azul">{t.texto}</div>
+          turnos.map((t, i) => (
+            <div key={i}>
+              <div className="mb-3 flex justify-end">
+                <div className="max-w-[80%] bg-azul-wash p-2.5 text-sm text-azul">{t.pregunta}</div>
               </div>
-            ) : t.rol === "error" ? (
-              <div
-                key={i}
-                role="alert"
-                className="border-l-2 border-danger bg-danger-bg p-3 text-sm text-danger-tx"
-              >
-                <TriangleAlert className="mr-1.5 inline size-4" aria-hidden="true" />
-                {t.texto}
-              </div>
-            ) : (
-              <div key={i}>
-                <div className="whitespace-pre-line border-l-2 border-azul bg-layer-2 p-3.5 text-sm leading-relaxed">
-                  {t.texto}
-                </div>
-                <div className="mt-1 text-[11px] text-tx-3">
-                  {t.cacheado
-                    ? "El plan viajó cacheado: esta consulta costó una fracción"
-                    : "Primera consulta con estos datos"}
-                </div>
-              </div>
-            ),
-          )
+              {"noEntendida" in t.resultado ? (
+                <NoEntendida sugerencias={t.resultado.sugerencias} onElegir={enviar} />
+              ) : (
+                <VistaRespuesta r={t.resultado} />
+              )}
+            </div>
+          ))
         )}
 
         {pending ? (
           <div className="flex items-center gap-2 text-sm text-tx-3">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Leyendo el plan…
+            Consultando…
           </div>
         ) : null}
 
@@ -133,26 +101,130 @@ export function Chat({ habilitado, motivo }: { habilitado: boolean; motivo?: str
         }}
         className="flex gap-2 border-t border-border bg-layer p-4"
       >
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="¿Cómo va Investigación?"
-          aria-label="Pregunta"
-          className="h-10 min-w-0 flex-1 border-0 border-b border-border-strong bg-layer-2 px-3 text-sm focus:border-azul focus:outline-none"
-        />
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-3 size-4 text-tx-3"
+            aria-hidden="true"
+          />
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="¿Cómo va Investigación?"
+            aria-label="Pregunta"
+            className="h-10 w-full border-0 border-b border-border-strong bg-layer-2 pl-9 pr-3 text-sm focus:border-azul focus:outline-none"
+          />
+        </div>
         <button
           type="submit"
           disabled={pending || !texto.trim()}
           className="inline-flex h-10 shrink-0 items-center gap-2 bg-azul px-4 text-sm text-white hover:bg-azul-claro disabled:opacity-40"
         >
-          {pending ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Send className="size-4" aria-hidden="true" />
-          )}
-          Preguntar
+          Consultar
         </button>
       </form>
+    </div>
+  );
+}
+
+function VistaRespuesta({ r }: { r: Respuesta }) {
+  return (
+    <div className="border-l-2 border-azul bg-layer-2 p-4">
+      <h3 className="text-base font-semibold">{r.titulo}</h3>
+
+      {r.parrafos.map((p, i) => (
+        <p key={i} className="mt-2 max-w-3xl text-sm leading-relaxed text-tx-2">
+          {p}
+        </p>
+      ))}
+
+      {r.tabla ? (
+        <div className="mt-3.5 max-h-[380px] overflow-auto border border-border bg-layer">
+          <table className="w-full border-collapse text-[12.5px]">
+            <thead>
+              <tr>
+                {r.tabla.encabezados.map((h, i) => (
+                  <th
+                    key={h}
+                    className={`sticky top-0 z-[1] border-b border-border-strong bg-layer-2 p-[8px_10px] text-[11px] font-semibold uppercase tracking-[.3px] text-tx-2 ${
+                      r.tabla!.alineadas?.includes(i) ? "text-right" : "text-left"
+                    }`}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {r.tabla.filas.map((fila, i) => (
+                <tr key={i} className="hover:bg-layer-hover">
+                  {fila.map((celda, j) => (
+                    <td
+                      key={j}
+                      className={`border-b border-border p-[8px_10px] align-top ${
+                        r.tabla!.alineadas?.includes(j) ? "text-right tabular-nums" : ""
+                      }`}
+                    >
+                      {celda ?? "—"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[11.5px] leading-relaxed text-tx-3">{r.fuente}</p>
+        {r.enlace ? (
+          <Link
+            href={r.enlace.href}
+            className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-azul-claro hover:underline"
+          >
+            {r.enlace.texto}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Cuando no entiende lo dice y ofrece lo que sí sabe.
+ *
+ * No devuelve la respuesta más parecida: contestar otra cosa es peor que
+ * admitir que no se entendió, porque quien pregunta se lleva un dato que no
+ * pidió creyendo que sí.
+ */
+function NoEntendida({
+  sugerencias,
+  onElegir,
+}: {
+  sugerencias: string[];
+  onElegir: (q: string) => void;
+}) {
+  return (
+    <div className="border-l-2 border-warn bg-warn-bg p-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-warn-tx">
+        <HelpCircle className="size-4" aria-hidden="true" />
+        No entendí esa pregunta
+      </div>
+      <p className="mt-1.5 text-[13px] text-warn-tx">
+        Prefiero decirlo a responderte otra cosa. Esto sí lo puedo contestar:
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {sugerencias.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => onElegir(s)}
+            className="border border-border-strong bg-layer px-3 py-1.5 text-[13px] hover:bg-layer-hover"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

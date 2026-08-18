@@ -1,17 +1,24 @@
 "use server";
 
 import { requireAdmin } from "@/server/auth/guards";
-import { askAssistant, type AssistantResult } from "@/server/ai/assistant";
+import { resolver } from "@/server/consultas/resolver";
+import type { ResultadoConsulta } from "@/server/consultas/tipos";
 
 /**
- * Consultar al asistente.
+ * Resuelve una pregunta sobre el plan.
  *
  * `requireAdmin` va aquí y no solo en la página: una Server Action es
  * invocable por cualquier cliente autenticado que conozca su identificador,
- * y esta consulta expone el plan completo —incluidas las observaciones de
- * todas las áreas— a quien la llame.
+ * y estas respuestas exponen el plan completo, incluidas las cifras de todas
+ * las áreas.
  */
-export async function preguntar(pregunta: string): Promise<AssistantResult> {
+export async function consultar(pregunta: string): Promise<ResultadoConsulta> {
   const profile = await requireAdmin();
-  return askAssistant(profile, pregunta);
+
+  const q = pregunta.trim();
+  if (q.length < 3) {
+    return { noEntendida: true, sugerencias: ["Escribe una pregunta un poco más larga."] };
+  }
+
+  return resolver(profile, q.slice(0, 300));
 }
