@@ -56,6 +56,11 @@ export function Chat() {
               respuestas se calculan con los datos de la plataforma: cada cifra es la que está
               guardada.
             </p>
+            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-tx-3">
+              También puedes escribir una palabra suelta —«COIL», «convenios», «Scopus»— y la
+              busco en los nombres de los indicadores y <b className="font-medium">dentro de los
+              documentos adjuntos</b>.
+            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {ATAJOS.map((a) => (
                 <button

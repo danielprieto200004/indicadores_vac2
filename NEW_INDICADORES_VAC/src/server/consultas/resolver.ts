@@ -27,6 +27,7 @@ import {
   type Foto,
   type Ind,
 } from "@/server/consultas/datos";
+import { buscarEnEvidencias } from "@/server/consultas/buscar-evidencia";
 import {
   contiene,
   normalizar,
@@ -428,9 +429,18 @@ export async function resolver(
   )
     return respResumen(foto);
 
-  // Última oportunidad: buscar el texto en los nombres de los indicadores.
-  const busqueda = respBuscar(pregunta.replace(/[¿?]/g, "").trim(), foto);
+  // Antes de rendirse: buscar el texto, primero en los nombres de los
+  // indicadores y después DENTRO de las evidencias adjuntas. El orden
+  // importa: si el término está en el nombre de un indicador, esa es la
+  // respuesta directa; el contenido de un documento es el segundo lugar
+  // donde mirar, no el primero.
+  const termino = pregunta.replace(/[¿?]/g, "").trim();
+
+  const busqueda = respBuscar(termino, foto);
   if (busqueda) return busqueda;
+
+  const enEvidencias = await buscarEnEvidencias(termino, foto.indicadores);
+  if (enEvidencias) return enEvidencias;
 
   return {
     noEntendida: true,
@@ -442,6 +452,7 @@ export async function resolver(
       "¿Qué reportes no tienen evidencia?",
       "¿Cómo va el objetivo 3?",
       "Resumen del plan",
+      "También puedes escribir una palabra suelta y la busco en los indicadores y dentro de las evidencias adjuntas.",
     ],
   };
 }
